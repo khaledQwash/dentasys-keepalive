@@ -1,0 +1,31 @@
+# DentaSys - keeps the free Supabase project from pausing.
+# Calls the safe public function clinic_initialized() once a day
+# with the publishable key (no secret key, no new table).
+#
+# Put this file in the repo at:  .github/workflows/keep-supabase-awake.yml
+# Repository secrets needed:     SUPABASE_URL  (https://xxxx.supabase.co, no slash at the end)
+#                                SUPABASE_KEY  (sb_publishable_...)
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # every day at 06:17 UTC
+  workflow_dispatch:        # "Run workflow" button for a manual test
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call clinic_initialized
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          curl --fail --silent --show-error -X POST \
+            "$SUPABASE_URL/rest/v1/rpc/clinic_initialized" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo
+          echo "Supabase answered - project is awake."
